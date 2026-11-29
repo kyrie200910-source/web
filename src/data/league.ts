@@ -138,10 +138,24 @@ export const stages = [
 export const results: Record<number, [number, number]> = {
   1: [11, 35], // 高一2班 11 : 35 高一6班
   2: [26, 4], // 高二9班 26 : 4 高二5班
+  3: [26, 24], // 高一11班 26 : 24 高一9班
+  4: [17, 18], // 高二4班 17 : 18 高二8班
+  5: [22, 11], // 高一7班 22 : 11 高一5班
+  6: [15, 31], // 高二12班 15 : 31 高二6班
+  7: [28, 8], // 高一12班 28 : 8 高一8班
+  8: [12, 36], // 高二10班 12 : 36 高二11班
+  9: [21, 26], // 高一3班 21 : 26 高一4班
+  10: [39, 14], // 高二1班 39 : 14 高二7班
+  11: [24, 6], // 高一1班 24 : 6 高一10班
+  12: [10, 7], // 高二2班 10 : 7 高二3班
+  13: [12, 28], // 高一6班 12 : 28 高一12班
+  14: [24, 21], // 高二9班 24 : 21 高二8班
+  15: [20, 14], // 高一7班 20 : 14 高一11班
+  16: [26, 18], // 高二6班 26 : 18 高二1班
 }
 
 /** 数据（比分、数据王）最后更新的日期，显示在页面上，每次更新数据时顺手改一下 */
-export const dataUpdatedAt = '2026-11-21'
+export const dataUpdatedAt = '2026-11-27'
 
 /* ---------------- 数据王 ---------------- */
 
@@ -185,7 +199,13 @@ export const leaders: LeaderCategory[] = [
     [{ name: '杨轩雨', photo: 'players/yang-xuanyu-2.jpg' }],
     [{ name: '杨轩雨', photo: 'players/yang-xuanyu-2.jpg' }],
   ),
-  cat('stl', '抢断', 'STEALS'),
+  cat(
+    'stl',
+    '抢断',
+    'STEALS',
+    [{ name: '曹景淅', team: 'g2-12', photo: 'players/cao-jingxi.jpg' }],
+    [{ name: '曹景淅', team: 'g2-12', photo: 'players/cao-jingxi.jpg' }],
+  ),
   cat('blk', '盖帽', 'BLOCKS'),
 ]
 
@@ -204,7 +224,9 @@ export type Injury = {
   date: string
   note?: string
 }
-export const injuries: Injury[] = []
+export const injuries: Injury[] = [
+  { name: '田亚运', team: 'g2-10', part: '其他', status: '观察中', date: '2026-11-24', note: '比赛中受伤，祝早日康复' },
+]
 
 /* ---------------- 火药味擂台（娱乐板块） ----------------
  * 场上起冲突（推搡、口角、技术犯规等）记一条。heat 是火药味 1~5 级。
@@ -244,12 +266,14 @@ export const BADGES: Record<string, { cat: BadgeCat; desc: string }> = {
   高难度投篮: { cat: '投篮', desc: '运球后、受干扰也能命中' },
   后仰大师: { cat: '投篮', desc: '后仰跳投难以封盖' },
   中投专家: { cat: '投篮', desc: '中距离稳定得分' },
+  百步穿杨: { cat: '投篮', desc: '出手就准，哪个位置都能投' },
   // 终结
   背身大师: { cat: '终结', desc: '背身单打碾压对手' },
   隔扣大师: { cat: '终结', desc: '敢于在人头上暴扣' },
   抛投大师: { cat: '终结', desc: '小抛投屡试不爽' },
   欧洲步之王: { cat: '终结', desc: '欧洲步上篮晃过防守' },
   空接终结者: { cat: '终结', desc: '空中接力稳稳终结' },
+  弹簧腿: { cat: '终结', desc: '弹跳惊人，篮下拔地而起' },
   打不死: { cat: '终结', desc: '对抗中依然能完成上篮' },
   // 组织
   脚踝终结者: { cat: '组织', desc: '变向晃倒对手' },
@@ -265,10 +289,29 @@ export const BADGES: Record<string, { cat: BadgeCat; desc: string }> = {
   篮板吸尘器: { cat: '篮板', desc: '前后场篮板通吃' },
   卡位大师: { cat: '篮板', desc: '卡位扎实，篮板稳拿' },
   // 精神
+  空中领航: { cat: '精神', desc: '领航者主题徽章' },
+  裁判长: { cat: '精神', desc: '裁判长专属徽章' },
+  吉吉国王: { cat: '精神', desc: '关键时刻带动全队，稳住比赛节奏' },
   关键先生: { cat: '精神', desc: '关键时刻敢出手、能命中' },
   接管比赛: { cat: '精神', desc: '手感来了谁也拦不住' },
   永动机: { cat: '精神', desc: '体能充沛，全场飞奔' },
   更衣室领袖: { cat: '精神', desc: '球队的精神核心' },
+  全能战士: { cat: '精神', desc: '攻防样样都行，哪里需要去哪里' },
+}
+/** 球星卡：透明底卡面图 + 名牌上叠字的位置（坐标按 720 宽的卡面算） */
+export type StarCardArt = {
+  src: string
+  w: number
+  h: number
+  /** 卡面原本的队标位置，盖上校徽：[中心 x, 中心 y, 半径]（tools/make-card.mjs 做的卡已自带校徽，不填） */
+  logo?: [number, number, number]
+  /** 名牌上写名字的位置：[中心 x, 中心 y, 字号缩放(可省，默认 1)]（自带名字的卡不填） */
+  plate?: [number, number] | [number, number, number]
+  /** 覆盖原名的底板：[左上 x, 左上 y, 宽, 高] */
+  plateCover?: [number, number, number, number]
+  /** 卡面总评标识：[文字, 中心 x, 基线 y] */
+  ovrLabel?: [string, number, number]
+  ratingLabel?: 'GOAT'
 }
 export type StarPlayer = {
   id: string
@@ -276,11 +319,39 @@ export type StarPlayer = {
   team?: string
   number?: number
   photo?: string
+  card?: StarCardArt
   titles?: string[]
+  role?: '老师'
+  pinned?: boolean
+  featured?: boolean
   badges?: { name: string; tier: BadgeTier }[]
 }
 export const stars: StarPlayer[] = [
-  { id: 'lou-jiahao', name: '娄家皓', photo: 'players/lou-jiahao.jpg', titles: ['得分王'], badges: [{ name: '接管比赛', tier: '传奇' }, { name: '关键先生', tier: '名人堂' }, { name: '高难度投篮', tier: '名人堂' }] },
-  { id: 'kang-rui', name: '康睿', photo: 'players/kang-rui.jpg', badges: [{ name: '脚踝终结者', tier: '传奇' }, { name: '快攻发动机', tier: '名人堂' }, { name: '永动机', tier: '黄金' }] },
-  { id: 'yang-xuanyu', name: '杨轩雨', photo: 'players/yang-xuanyu-2.jpg', titles: ['助攻王'], badges: [{ name: '传球大师', tier: '传奇' }, { name: '球场统帅', tier: '名人堂' }, { name: '定点射手', tier: '黄金' }] },
+  { id: 'yi-haotong', name: '伊浩铜', team: 'g2-6', card: { src: 'players/cards/yi-haotong-season3.webp', w: 720, h: 947 }, badges: [{ name: '定点射手', tier: '传奇' }, { name: '高难度投篮', tier: '名人堂' }, { name: '关键先生', tier: '黄金' }] },
+  { id: 'tian-weiqi', name: '田伟棋', team: 'g2-6', featured: true, card: { src: 'players/cards/tian-weiqi-flash-solo.webp', w: 720, h: 955, plate: [360, 836, 0.88] }, badges: [{ name: '快攻发动机', tier: '传奇' }, { name: '弹簧腿', tier: '名人堂' }, { name: '脚踝终结者', tier: '黄金' }] },
+  { id: 'wang-zexuan', name: '王泽暄', team: 'g2-7', number: 23, card: { src: 'players/cards/wang-zexuan-splash.webp', w: 720, h: 908, plate: [359, 805, 0.86] }, badges: [{ name: '定点射手', tier: '传奇' }, { name: '射程无限', tier: '名人堂' }, { name: '高难度投篮', tier: '名人堂' }] },
+  {id: 'liu-peihang', name: '刘佩杭', role: '老师', pinned: true, number: 7, card: {src: 'players/cards/liu-peihang-goat.webp', w: 720, h: 962, ratingLabel: 'GOAT'}, badges: [{ name: '空中领航', tier: '传奇' }, { name: '球场统帅', tier: '传奇' }, { name: '更衣室领袖', tier: '名人堂' }, { name: '传球大师', tier: '名人堂' }]},
+  {id: 'fan-yichen', name: '樊一宸', team: 'g2-8', number: 67, card: {src: 'players/cards/fan-yichen-glow.webp', w: 720, h: 1001}, badges: [{ name: '裁判长', tier: '传奇' }, { name: '更衣室领袖', tier: '名人堂' }, { name: '球场统帅', tier: '名人堂' }]},
+  {id: 'xu-langjun', name: '徐朗珺', team: 'g2-3', number: 0, card: {src: 'players/cards/xu-langjun-heat.webp', w: 720, h: 870, plate: [354, 767, 0.82]}, badges: [{ name: '接管比赛', tier: '传奇' }, { name: '脚踝终结者', tier: '名人堂' }, { name: '快攻发动机', tier: '名人堂' }] },
+  {id: 'cui-liming', name: '崔立铭', team: 'g2-6', number: 88, card: {src: 'players/cards/cui-liming-battlegrounds.webp', w: 720, h: 960, plate: [360, 808, 0.95]}, badges: [{ name: '高难度投篮', tier: '传奇' }, { name: '射程无限', tier: '名人堂' }, { name: '百步穿杨', tier: '名人堂' }] },
+  { id: 'cao-jingxi', name: '曹景淅', team: 'g2-12', card: { src: 'players/cards/cao-jingxi-battlegrounds.webp', w: 720, h: 931, plate: [360, 811, 0.92] }, badges: [{ name: '传球大师', tier: '传奇' }, { name: '球场统帅', tier: '名人堂' }, { name: '快攻发动机', tier: '名人堂' }] },
+  {id: 'xing-xuanhao', name: '邢轩昊', team: 'g1-6', card: {src: 'players/cards/xing-xuanhao-ratings.webp', w: 720, h: 935, plate: [372, 815, 0.9]}, badges: [{ name: '脚踝终结者', tier: '传奇' }, { name: '欧洲步之王', tier: '名人堂' }, { name: '快攻发动机', tier: '名人堂' }] },
+  { id: 'lou-jiahao', name: '娄家皓', team: 'g2-9', photo: 'players/lou-jiahao.jpg', card: { src: 'players/cards/lou-jiahao.webp', w: 720, h: 1055, logo: [640, 940, 52], plate: [345, 940] }, titles: ['得分王'], badges: [{ name: '接管比赛', tier: '传奇' }, { name: '关键先生', tier: '名人堂' }, { name: '高难度投篮', tier: '名人堂' }] },
+  { id: 'kang-rui', name: '康睿', team: 'g2-5', photo: 'players/kang-rui.jpg', card: { src: 'players/cards/kang-rui.webp', w: 720, h: 924, logo: [617, 805, 52], plate: [350, 805] }, badges: [{ name: '脚踝终结者', tier: '传奇' }, { name: '快攻发动机', tier: '名人堂' }, { name: '永动机', tier: '黄金' }] },
+  { id: 'yang-xuanyu', name: '杨轩雨', team: 'g2-9', number: 23, photo: 'players/yang-xuanyu-2.jpg', card: { src: 'players/cards/yang-xuanyu.webp', w: 720, h: 962, logo: [622, 822, 52], plate: [350, 822] }, titles: ['助攻王'], badges: [{ name: '传球大师', tier: '传奇' }, { name: '球场统帅', tier: '名人堂' }, { name: '定点射手', tier: '黄金' }] },
+  { id: 'fu-hongzhuo', name: '付鸿茁', team: 'g2-4', number: 67, card: { src: 'players/cards/fu-hongzhuo-warp-zone.webp', w: 720, h: 960, logo: [593, 682, 49], plate: [374, 744, 0.85], plateCover: [260, 710, 235, 86] }, badges: [{ name: '全能战士', tier: '传奇' }, { name: '弹簧腿', tier: '名人堂' }, { name: '百步穿杨', tier: '名人堂' }] },
+  { id: 'li-maojia', name: '李茂嘉', team: 'g2-11', card: { src: 'players/cards/li-maojia.webp', w: 720, h: 978, logo: [604, 737, 42], plate: [370, 815, 0.95] }, badges: [{ name: '快攻发动机', tier: '传奇' }, { name: '打不死', tier: '名人堂' }, { name: '篮板吸尘器', tier: '黄金' }] },
+  { id: 'wang-qi', name: '汪奇', team: 'g2-11', card: { src: 'players/cards/wang-qi-void.webp', w: 720, h: 926, logo: [610, 805, 50], plate: [344, 799] }, badges: [{ name: '背身大师', tier: '传奇' }, { name: '篮板吸尘器', tier: '名人堂' }, { name: '护框者', tier: '名人堂' }] },
+  { id: 'han-huayi', name: '韩华懿', team: 'g1-12', card: { src: 'players/cards/han-huayi-pink.webp', w: 720, h: 971, plate: [352, 861, 0.82] }, badges: [{ name: '定点射手', tier: '传奇' }, { name: '射程无限', tier: '名人堂' }, { name: '关键先生', tier: '黄金' }] },
+  {
+    id: 'wang-yuhan', name: '王喻涵', team: 'g2-1',
+    card: { src: 'players/cards/wang-yuhan.webp', w: 720, h: 927, plate: [360, 830, 0.62], ovrLabel: ['GOAT', 545, 112] },
+    badges: [
+      { name: '背身大师', tier: '传奇' },
+      { name: '护框者', tier: '传奇' },
+      { name: '篮板吸尘器', tier: '名人堂' },
+    ],
+  },
+  { id: 'sun-zhe', name: '孙喆', team: 'g2-8', card: { src: 'players/cards/sun-zhe.webp', w: 720, h: 926, plate: [330, 822] }, badges: [{ name: '吉吉国王', tier: '传奇' }, { name: '球场统帅', tier: '名人堂' }, { name: '关键先生', tier: '黄金' }] },
+  { id: 'li-haiwei', name: '李海威', team: 'g2-9', card: { src: 'players/cards/li-haiwei.webp', w: 720, h: 926, plate: [360, 824, 0.9] }, badges: [{ name: '弹簧腿', tier: '传奇' }, { name: '隔扣大师', tier: '名人堂' }, { name: '快攻发动机', tier: '名人堂' }] },
 ]

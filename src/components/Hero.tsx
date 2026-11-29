@@ -114,10 +114,11 @@ export default function Hero() {
               查看赛程 <span className="transition-transform group-hover:translate-x-1">→</span>
             </a>
             <a
-              href="#bracket"
-              className="fx-magnet cut inline-flex min-h-12 items-center bg-white/[0.08] px-8 text-[15px] font-black tracking-[0.15em] text-white ring-1 ring-inset ring-white/25 hover:bg-white/[0.14]"
+              href="#cheer"
+              className="fx-magnet cut inline-flex min-h-12 items-center gap-2 bg-white/[0.08] px-7 text-[15px] font-black tracking-[0.15em] text-white ring-1 ring-inset ring-white/25 hover:bg-white/[0.14]"
             >
-              晋级之路
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"><path d="M3 10v4h3l6 4V6L6 10zm13-2a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14" /></svg>
+              为班级打 CALL
             </a>
           </motion.div>
         </div>

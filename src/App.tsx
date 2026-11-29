@@ -20,11 +20,22 @@ import Sideline from './components/Sideline'
 import TalkBoard from './components/TalkBoard'
 import PlayerRatings from './components/PlayerRatings'
 import Legacy from './components/Legacy'
+import SeniorLegacy from './components/SeniorLegacy'
 import Predict from './components/Predict'
 import AllStar from './components/AllStar'
 import PlayHub from './components/PlayHub'
+import HomeBuzz from './components/HomeBuzz'
+import HomeStars from './components/HomeStars'
+import SubNav from './components/SubNav'
+import FeatureMenu from './components/FeatureMenu'
+import AccountSheet, { AccountNudge } from './components/Account'
+import { useHomeStats } from './lib/homeStats'
 import LiveBar from './components/LiveBar'
 import AdminPanel from './components/AdminPanel'
+import DailyScorePanel from './components/DailyScorePanel'
+import CoinGrantPanel from './components/CoinGrantPanel'
+import CardsHub from './components/cards/CardsHub'
+import { CARDS_LIVE } from './flags'
 import TabBar from './components/TabBar'
 import WhatsNew from './components/WhatsNew'
 import MusicPlayer from './components/MusicPlayer'
@@ -33,6 +44,9 @@ import { installFx } from './fx'
 import { Reveal, SloganBand } from './components/ui'
 
 export default function App() {
+  const query = new URLSearchParams(location.search)
+  if (query.get('coins') === '1') return <CoinGrantPanel />
+  if (query.get('score') === '1') return <DailyScorePanel />
   // 记分后台：网址末尾加 #/admin 打开（需要口令）
   if (location.hash.startsWith('#/admin'))
     return (
@@ -74,6 +88,9 @@ function Shell() {
           <div aria-hidden className="h-20 lg:hidden" />
           <TabBar />
           <WhatsNew />
+          <FeatureMenu />
+          <AccountSheet />
+          <AccountNudge />
           <MusicPlayer />
         </motion.div>
       )}
@@ -84,6 +101,7 @@ function Shell() {
 /** 按频道渲染：同一时间只显示一个频道的区块，切换时淡入 */
 function Channels() {
   const tab = useTab()
+  const stats = useHomeStats()
   useEffect(() => {
     installAnchorRouting()
     installFx()
@@ -115,8 +133,22 @@ function Channels() {
             <Hero />
             <ScoreTicker />
             <LiveBar />
+            <aside aria-label="赛事更新公告" className="mx-auto max-w-[1400px] px-5 pt-6 sm:px-8 sm:pt-8">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-nk-400/30 bg-nk-500/10 px-4 py-4 sm:px-6">
+                <span className="shrink-0 rounded-full bg-gold-300 px-3 py-1 text-sm font-black text-ink-900">+200 虎币</span>
+                <div className="min-w-0 flex-1 basis-56">
+                  <h2 className="font-display text-base font-black tracking-wider text-white">赛事更新补偿</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-white/70">周四、周五的比分和竞猜结果已补齐。为补偿这几天的更新延迟，11 月 27 日已为当时的所有用户自动发放 200 虎币。</p>
+                </div>
+                <a href="#predict" className="shrink-0 rounded-full border border-nk-400/35 px-3 py-1.5 text-sm font-bold text-white transition-colors hover:bg-nk-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-nk-400">查看虎币 →</a>
+              </div>
+            </aside>
+            <HomeStars />
             <Reveal>
               <PlayHub />
+            </Reveal>
+            <Reveal>
+              <HomeBuzz today={stats?.comments_today} />
             </Reveal>
             <Reveal>
               <Stages />
@@ -134,19 +166,27 @@ function Channels() {
         )}
         {tab === 'play' && (
           <div className="pt-6 md:pt-10">
+            <SubNav tab="play" />
+            <PlayerRatings />
             <Reveal>
               <Predict />
             </Reveal>
-            <AllStar />
             <SloganBand words={['你押谁赢', 'WHO YOU GOT', '全明星由你选', 'ALL-STAR']} />
-            <PlayerRatings />
-            <Reveal>
-              <CheerZone />
-            </Reveal>
+            <AllStar />
+          </div>
+        )}
+        {CARDS_LIVE && tab === 'cards' && (
+          <div className="pt-6 md:pt-10">
+            <SubNav tab="cards" />
+            <CardsHub />
           </div>
         )}
         {tab === 'stands' && (
           <div className="pt-6 md:pt-10">
+            <SubNav tab="stands" />
+            <Reveal>
+              <CheerZone />
+            </Reveal>
             <Reveal>
               <TalkBoard />
             </Reveal>
@@ -158,6 +198,7 @@ function Channels() {
         )}
         {tab === 'honor' && (
           <div className="pt-6 md:pt-10">
+            <SubNav tab="honor" />
             <Legacy />
             <SloganBand reverse words={['永不言弃', '允公允能', '日新月异', '冠军只有一个']} />
             <Reveal>
@@ -165,6 +206,7 @@ function Channels() {
             </Reveal>
           </div>
         )}
+        {tab === 'senior' && <SeniorLegacy />}
       </motion.main>
     </AnimatePresence>
   )

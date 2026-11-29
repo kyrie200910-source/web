@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts-compat-css.mjs",
+    "build": "vite build && vite build -c vite.lab.config.ts && node scripts-compat-css.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },

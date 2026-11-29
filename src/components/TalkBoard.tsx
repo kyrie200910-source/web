@@ -20,6 +20,7 @@ import {
 } from '../lib/cloud'
 import { MaintenanceBar } from './CheerZone'
 import ReportButton from './ReportButton'
+import { addMine } from '../lib/mine'
 import { rememberMine } from '../lib/notify'
 import HotWeek from './HotWeek'
 import { Heart, ReplyBox, ReplyButton, ReplyList, ago, type Reply, type ReplyTarget } from './Replies'
@@ -185,6 +186,7 @@ export default function TalkBoard() {
                     onSend={async (nick, text) => {
                       const target = replying!.target
                       const id = await replyComment(c.id, target.id === c.id ? null : target.id, nick, home ?? null, text)
+                      addMine('c', Number(id))
                       const r: Comment = {
                         id,
                         nickname: nick,
@@ -204,7 +206,10 @@ export default function TalkBoard() {
                     }}
                     onHidden={(id) => {
                       if (id === c.id) setList((l) => l.filter((x) => x.id !== c.id))
-                      else setReplies((m) => ({ ...m, [c.id]: (m[c.id] ?? []).filter((x) => x.id !== id) }))
+                      else {
+                        setReplies((m) => ({ ...m, [c.id]: (m[c.id] ?? []).filter((x) => x.id !== id) }))
+                        setList((l) => l.map((x) => (x.id === c.id ? { ...x, replies: Math.max(0, (x.replies ?? 1) - 1) } : x)))
+                      }
                     }}
                   />
                 ))}
@@ -341,6 +346,7 @@ function Composer({ onPosted, disabled }: { onPosted: (c: Comment) => void; disa
     setMsg(null)
     try {
       const id = await postComment(n, team || null, content)
+      addMine('c', Number(id))
       setItem(NICK_KEY, n)
       onPosted({ id, nickname: n, team_id: team || null, content, likes: 0, created_at: new Date().toISOString() })
       setText('')
@@ -390,6 +396,7 @@ function Composer({ onPosted, disabled }: { onPosted: (c: Comment) => void; disa
 
       <div className="relative mt-2">
         <textarea
+          id="talk-input"
           value={text}
           maxLength={140}
           rows={4}

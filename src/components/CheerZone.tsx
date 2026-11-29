@@ -4,6 +4,7 @@ import { gradeName, teamById, teamColor, teams, type Grade, type Team } from '..
 import { useLeague } from '../state'
 import { cheer, useCheers } from '../lib/cheers'
 import { SectionHeader, Segmented, TeamBadge } from './ui'
+import AntiCheat from './AntiCheat'
 
 const ease = [0.16, 1, 0.3, 1] as const
 const COMBO_WORDS = ['', '', '', '好球！', '热起来了！', '全场沸腾！', '无人能挡！', '传奇啦啦队！']
@@ -265,10 +266,11 @@ export default function CheerZone() {
             <span>
               全场累计加油 <span className="num text-base font-bold text-white">{total.toLocaleString()}</span> 次
             </span>
-            <span>{mode === 'snapshot' ? '维护中 · 显示的是快照' : limited ? '点太快的部分不计入（防刷）' : '每分钟自动刷新 · 已开启防刷'}</span>
+            <span>{mode === 'snapshot' ? '维护中 · 显示的是快照' : limited ? '点太快的部分不计入（防刷）' : '每分钟自动刷新 · 刷票一律作废'}</span>
           </div>
         </motion.div>
       </div>
+      <AntiCheat />
     </section>
   )
 }

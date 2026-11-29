@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BADGES, BADGE_TIERS, stars as PLAYERS, teamById, type StarPlayer } from '../data/league'
+import { BADGES, BADGE_TIERS, stars as PLAYERS, teamById, type Grade, type StarPlayer } from '../data/league'
 import { BadgeChip, BadgeLegend } from './Badge'
 import ReportButton from './ReportButton'
+import { addMine } from '../lib/mine'
 import { rememberMine } from '../lib/notify'
 import { Heart, ReplyBox, ReplyButton, ReplyList, type ReplyTarget } from './Replies'
 import { getItem, setItem } from '../storage'
@@ -26,7 +27,10 @@ import {
   type PlayerStat,
 } from '../lib/cloud'
 import { MaintenanceBar } from './CheerZone'
-import { SectionHeader, TeamBadge, asset } from './ui'
+import { SectionHeader, Segmented, TeamBadge, asset } from './ui'
+import StarCard from './StarCard'
+import { CARDS_LIVE } from '../flags'
+import { goTo } from '../tabs'
 
 const ease = [0.16, 1, 0.3, 1] as const
 const NICK_KEY = 'wuhu-cup.nick'
@@ -34,14 +38,32 @@ const LIKED_KEY = 'wuhu-cup.liked-pc'
 const STAR_WORDS = ['', '有待提高', '还行', '不错', '很强', '封神']
 
 const fmtCount = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(1)}万` : String(n))
+const gradeOf = (p: StarPlayer): Grade => (p.team?.startsWith('g1') ? 'g1' : 'g2')
+const GRADE_KEY = 'wuhu-cup.ratings-grade'
+
+let pendingOpen: string | null = null
+/** 从别处（首页球星卡）打开某个球员的评分面板 */
+export function openPlayer(id: string) {
+  pendingOpen = id
+  dispatchEvent(new CustomEvent('wuhu:open-player', { detail: id }))
+}
 
 /** 球员评分：明星球员总评分（5 星打分 → 10 分制），点开可写短评 */
-export default function PlayerRatings() {
+/**
+ * 球员评分列表：一行两个人（手机一行一个），卡图 + 徽章 + 直接点星 + 热门短评；点卡片打开详情看全部短评。
+ * home：首页「五虎球星卡」用的版本（标题不同、不放徽章说明）。
+ */
+export default function PlayerRatings({ home = false }: { home?: boolean }) {
   const [stats, setStats] = useState<Record<string, PlayerStat>>({})
   const [mine, setMine] = useState<Record<string, number>>({})
   const [hot, setHot] = useState<Record<string, PlayerComment>>({})
   const [state, setState] = useState<'idle' | 'loading' | 'ok' | 'down'>('idle')
   const [open, setOpen] = useState<StarPlayer | null>(null)
+  const [grade, setGradeRaw] = useState<Grade>(() => (getItem(GRADE_KEY) === 'g1' ? 'g1' : 'g2'))
+  const setGrade = (g: Grade) => {
+    setGradeRaw(g)
+    setItem(GRADE_KEY, g)
+  }
   const ref = useRef<HTMLElement>(null)
   const visible = useRef(false)
 
@@ -81,6 +103,21 @@ export default function PlayerRatings() {
     }
   }, [load])
 
+  useEffect(() => {
+    const go = (id: string | null) => {
+      const pl = id && PLAYERS.find((x) => x.id === id)
+      if (!pl) return
+      pendingOpen = null
+      setGradeRaw(gradeOf(pl))
+      setOpen(pl)
+      setState((s) => (s === 'idle' ? (load(), 'loading') : s))
+    }
+    if (pendingOpen) setTimeout(() => go(pendingOpen), 700)
+    const on = (e: Event) => setTimeout(() => go((e as CustomEvent<string>).detail), 700)
+    addEventListener('wuhu:open-player', on)
+    return () => removeEventListener('wuhu:open-player', on)
+  }, [load])
+
   const rate = async (p: StarPlayer, score: number) => {
     const prev = mine[p.id]
     setMine((m) => ({ ...m, [p.id]: score }))
@@ -95,25 +132,60 @@ export default function PlayerRatings() {
   }
 
   const down = state === 'down'
+  const total = Object.values(stats).reduce((a, x) => a + (x.cnt || 0), 0)
   const ranked = useMemo(
-    () => [...PLAYERS].sort((a, b) => (stats[b.id]?.score10 ?? 0) - (stats[a.id]?.score10 ?? 0) || (stats[b.id]?.cnt ?? 0) - (stats[a.id]?.cnt ?? 0)),
-    [stats],
+    () => PLAYERS.filter((p) => p.pinned || gradeOf(p) === grade).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || Number(!!b.featured) - Number(!!a.featured) || (stats[b.id]?.score10 ?? 0) - (stats[a.id]?.score10 ?? 0) || (stats[b.id]?.cnt ?? 0) - (stats[a.id]?.cnt ?? 0)),
+    [stats, grade],
   )
+  const gradeCount = (g: Grade) => PLAYERS.filter((p) => !p.pinned && gradeOf(p) === g).length
 
   return (
-    <section ref={ref} id="ratings" className="relative mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
-      <SectionHeader
-        eyebrow="PLAYER RATINGS"
-        title="球员评分"
-        action={<span className="hidden text-xs tracking-widest text-white/45 md:block">每人每名球员一票 · 可随时改分</span>}
-      />
+    <section ref={ref} id={home ? 'stars-home' : 'ratings'} aria-label={home ? '五虎球星卡' : undefined} className={`relative mx-auto max-w-7xl px-5 md:px-8 ${home ? 'pt-10 md:pt-14' : 'py-20 md:py-28'}`}>
+      {home ? (
+        <div className="mb-5 flex items-end justify-between gap-3">
+          <div>
+            <div className="anton text-sm tracking-[0.3em] text-gold-300">STAR CARDS</div>
+            <div className="flex items-center gap-2 font-display text-2xl font-black tracking-widest md:text-3xl">
+              五虎球星卡
+              <span className="anton rounded bg-rose-500 px-1.5 py-0.5 text-[11px] tracking-[0.2em] text-white">NEW</span>
+            </div>
+            <div className="mt-1 text-xs tracking-wider text-white/50">
+              直接点星星打分，点卡片看全部短评{total ? ` · 已有 ${fmtCount(total)} 次打分` : ''}
+            </div>
+          </div>
+          {CARDS_LIVE && (
+            <button onClick={() => goTo('cards')} className="on-accent shrink-0 rounded-full bg-gradient-to-r from-nk-500 to-rose-500 px-3.5 py-1.5 text-xs font-black tracking-widest text-white shadow-lg">
+              开卡包抽他们 →
+            </button>
+          )}
+        </div>
+      ) : (
+        <SectionHeader
+          eyebrow="STAR CARDS · RATINGS"
+          title="球员评分"
+          action={<span className="hidden text-xs tracking-widest text-white/45 md:block">每人每名球员一票 · 可随时改分</span>}
+        />
+      )}
       {down && <MaintenanceBar what="评分和短评" />}
-      <BadgeLegend />
+      {!home && <BadgeLegend />}
 
-      {PLAYERS.length === 0 ? (
+      <div className="mb-4 flex items-center gap-3">
+        <Segmented
+          id={home ? 'pr-grade-home' : 'pr-grade'}
+          value={grade}
+          onChange={setGrade}
+          options={[
+            ['g1', `高一 · ${gradeCount('g1')}`],
+            ['g2', `高二 · ${gradeCount('g2')}`],
+          ]}
+        />
+        <span className="text-xs tracking-wider text-white/40">按年级分开排名</span>
+      </div>
+
+      {ranked.length === 0 ? (
         <div className="grid min-h-[200px] place-items-center rounded-md border border-dashed border-white/15 text-center text-white/50">明星球员名单整理中</div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 md:gap-5">
           {ranked.map((p, i) => (
             <PlayerCard
               key={p.id}
@@ -233,42 +305,44 @@ function PlayerCard({
     >
       <span className="anton pointer-events-none absolute -right-2 -top-6 text-[110px] leading-none text-white/[0.04]">{String(rank).padStart(2, '0')}</span>
       <div className="relative flex gap-4">
-        <Avatar p={p} size={84} />
+        {p.card ? <StarCard p={p} className="w-[44%] max-w-[250px] shrink-0 self-start" /> : <Avatar p={p} size={84} />}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="truncate font-display text-xl font-black tracking-wider">{p.name}</div>
-              <div className="mt-0.5 flex items-center gap-1.5 text-xs text-white/50">
+              <div className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-xs text-white/50">
                 {t && <TeamBadge team={t} size={18} />}
-                {t ? t.name : '五虎杯'}
+                {p.role ?? t?.name ?? '五虎杯'}
                 {p.number !== undefined && <span className="num">· #{p.number}</span>}
               </div>
             </div>
             <div className="text-right">
-              <div className={`anton text-4xl leading-none ${cnt ? 'text-gradient-nk' : 'text-white/25'}`}>{cnt ? Number(stat!.score10).toFixed(1) : loading ? '·' : '--'}</div>
+              <div className={`anton text-4xl leading-none ${p.card?.ratingLabel ? 'text-gold-300' : cnt ? 'text-gradient-nk' : 'text-white/25'}`}>{p.card?.ratingLabel ?? (cnt ? Number(stat!.score10).toFixed(1) : loading ? '·' : '--')}</div>
               <div className="mt-1 text-[11px] tracking-wider text-white/45">{cnt ? `${fmtCount(cnt)} 人评分` : '暂无评分'}</div>
             </div>
           </div>
           <Tags p={p} />
-          <div className="mt-3 flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
-            <StarInput
-              value={mine}
-              disabled={disabled}
-              onChange={async (s) => {
-                const err = await onRate(s)
-                flash(err ?? (mine ? `已改为 ${s} 星 · ${STAR_WORDS[s]}` : `已评 ${s} 星 · ${STAR_WORDS[s]}`))
-              }}
-            />
-            <AnimatePresence mode="wait">
-              <motion.span key={msg ?? (mine ? 'm' : 'n')} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="truncate text-xs text-white/50">
-                {msg ?? (disabled ? '评分暂停' : mine ? '我的评分' : '点星星打分')}
-              </motion.span>
-            </AnimatePresence>
-          </div>
         </div>
       </div>
 
-      <div className="relative mt-4 flex items-center gap-3">
+      <div className="relative mt-4 flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+        <StarInput
+          value={mine}
+          disabled={disabled}
+          size={30}
+          onChange={async (s) => {
+            const err = await onRate(s)
+            flash(err ?? (mine ? `已改为 ${s} 星 · ${STAR_WORDS[s]}` : `已评 ${s} 星 · ${STAR_WORDS[s]}`))
+          }}
+        />
+        <AnimatePresence mode="wait">
+          <motion.span key={msg ?? (mine ? 'm' : 'n')} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="truncate text-xs text-white/50">
+            {msg ?? (disabled ? '评分暂停' : mine ? '我的评分' : '点星星打分')}
+          </motion.span>
+        </AnimatePresence>
+      </div>
+
+      <div className="relative mt-3 flex items-center gap-3">
         <div className="relative min-w-0 flex-1 rounded-md bg-gold-400/[0.07] px-3 py-2 text-sm text-white/75">
           <span className="anton absolute -left-0.5 -top-2 text-2xl leading-none text-gold-400/50">“</span>
           <span className="block truncate pl-3">
@@ -391,6 +465,7 @@ function PlayerSheet({
     setBusy(true)
     try {
       const id = await postPlayerComment(p.id, n, c)
+      addMine('p', Number(id))
       rememberMine('p', id)
       setItem(NICK_KEY, n)
       setList((l) => [{ id, player_id: p.id, created_at: new Date().toISOString(), nickname: n, content: c, score: mine ?? null, likes: 0 }, ...(l ?? [])])
@@ -416,6 +491,7 @@ function PlayerSheet({
 
   const sendReply = async (parent: PlayerComment, target: ReplyTarget, nick: string, text: string) => {
     const id = await replyPlayerComment(parent.id, target.id === parent.id ? null : target.id, nick, text)
+    addMine('p', Number(id))
     const r: PlayerComment = {
       id,
       player_id: p.id,
@@ -455,16 +531,16 @@ function PlayerSheet({
         <div className="overflow-y-auto overscroll-contain">
           {/* 头部 */}
           <div className="relative flex gap-4 p-5 pb-4">
-            <Avatar p={p} size={96} />
+            {p.card ? <StarCard p={p} className="w-36 shrink-0 self-start sm:w-44" /> : <Avatar p={p} size={96} />}
             <div className="min-w-0 flex-1 pr-8">
               <div className="font-display text-2xl font-black tracking-wider">{p.name}</div>
               <div className="mt-0.5 text-xs text-white/50">
-                {t ? t.name : '五虎杯'}
+                {p.role ?? t?.name ?? '五虎杯'}
                 {p.number !== undefined && ` · #${p.number}`}
               </div>
               <Tags p={p} max={0} />
               <div className="mt-3 flex items-end gap-2">
-                <span className={`anton text-5xl leading-none ${cnt ? 'text-gradient-nk' : 'text-white/25'}`}>{cnt ? Number(stat!.score10).toFixed(1) : '--'}</span>
+                <span className={`anton text-5xl leading-none ${p.card?.ratingLabel ? 'text-gold-300' : cnt ? 'text-gradient-nk' : 'text-white/25'}`}>{p.card?.ratingLabel ?? (cnt ? Number(stat!.score10).toFixed(1) : '--')}</span>
                 <span className="pb-1 text-xs text-white/45">{cnt ? `${fmtCount(cnt)} 人评分` : '暂无评分'}</span>
               </div>
             </div>
@@ -605,7 +681,10 @@ function PlayerSheet({
                         focusId={focus}
                         onLike={like}
                         onReply={(t) => setReplying((r) => (r?.parent === c.id && r.target.id === t.id ? null : { parent: c.id, target: t }))}
-                        onHidden={(id) => setReplies((m) => ({ ...m, [c.id]: (m[c.id] ?? []).filter((x) => x.id !== id) }))}
+                        onHidden={(id) => {
+                          setReplies((m) => ({ ...m, [c.id]: (m[c.id] ?? []).filter((x) => x.id !== id) }))
+                          setList((l) => l?.map((x) => (x.id === c.id ? { ...x, replies: Math.max(0, (x.replies ?? 1) - 1) } : x)) ?? l)
+                        }}
                       />
                       <AnimatePresence>
                         {replying?.parent === c.id && !disabled && (

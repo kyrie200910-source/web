@@ -3,15 +3,19 @@
  * 地址栏用 #/play 这种形式；旧的区块锚点（#talk、#ratings…）会自动跳到所在频道再滚动过去。
  */
 import { useSyncExternalStore } from 'react'
+import { CARDS_LIVE } from './flags'
 
-export type Tab = 'game' | 'play' | 'stands' | 'honor'
+export type Tab = 'game' | 'play' | 'cards' | 'stands' | 'honor' | 'senior'
 
-export const TABS: { id: Tab; label: string; short: string; icon: string }[] = [
+const ALL_TABS: { id: Tab; label: string; short: string; icon: string; desktopOnly?: boolean }[] = [
   { id: 'game', label: '赛事', short: '赛事', icon: 'M7 2v3M17 2v3M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' },
-  { id: 'play', label: '竞猜 · 投票', short: '互动', icon: 'M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4 5.9 20.9l1.5-6.8L2.2 9.5l6.9-.7z' },
-  { id: 'stands', label: '看台', short: '看台', icon: 'M4 4h16v11H9l-5 4zM8 9h8M8 12h5' },
-  { id: 'honor', label: '荣誉殿堂', short: '荣誉', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4' },
+  { id: 'play', label: '竞猜 · 投票', short: '竞猜投票', icon: 'M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4 5.9 20.9l1.5-6.8L2.2 9.5l6.9-.7z' },
+  { id: 'cards', label: '五虎卡牌', short: '卡牌', icon: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8l1.5 3 3 .4-2.2 2 .6 3-2.9-1.6-2.9 1.6.6-3-2.2-2 3-.4z' },
+  { id: 'stands', label: '加油 · 评论', short: '加油评论', icon: 'M4 4h16v11H9l-5 4zM8 9h8M8 12h5' },
+  { id: 'honor', label: '荣誉殿堂', short: '荣誉', desktopOnly: CARDS_LIVE, icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4' },
+  { id: 'senior', label: '高三传承', short: '高三传承', desktopOnly: true, icon: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 15h8M9 8h6M9 11h6' },
 ]
+export const TABS = ALL_TABS.filter((t) => CARDS_LIVE || t.id !== 'cards')
 
 /** 每个区块属于哪个频道 */
 export const SECTION_TAB: Record<string, Tab> = {
@@ -21,12 +25,15 @@ export const SECTION_TAB: Record<string, Tab> = {
   schedule: 'game',
   bracket: 'game',
   predict: 'play',
+  champion: 'play',
   allstar: 'play',
   ratings: 'play',
-  cheer: 'play',
+  ...(CARDS_LIVE ? { cards: 'cards', lineup: 'cards', collection: 'cards', 'card-board': 'cards' } : {}),
+  cheer: 'stands',
   talk: 'stands',
   sideline: 'stands',
   legacy: 'honor',
+  'senior-legacy': 'senior',
   leaders: 'honor',
 }
 
@@ -51,11 +58,23 @@ function scrollToId(id: string | undefined) {
     return
   }
   let tries = 0
+  let fixes = 0
   const go = () => {
     const el = document.getElementById(id)
     if (el) {
-      if (lenis) lenis.scrollTo(el, { offset: 0 })
-      else el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      // 固定顶栏 + 频道内小导航会盖住区块顶部：让区块内容（去掉自身上边距）正好露在它们下面
+      const hdr = document.querySelector('header')?.getBoundingClientRect().height ?? 64
+      const sub = document.querySelector('[data-subnav]')?.getBoundingClientRect().height ?? 0
+      const pad = Math.min(parseFloat(getComputedStyle(el).paddingTop) || 0, 120)
+      const offset = Math.min(0, pad - hdr - sub - 16)
+      if (lenis) lenis.scrollTo(el, { offset })
+      else scrollTo({ top: el.getBoundingClientRect().top + scrollY + offset, behavior: 'smooth' })
+      // 滚动途中上面的区块可能还在加载、把目标顶下去 → 停下后再校正一次
+      if (fixes++ < 2)
+        setTimeout(() => {
+          const top = el.getBoundingClientRect().top
+          if (Math.abs(top + offset) > 40 && scrollY + innerHeight < document.documentElement.scrollHeight - 4) go()
+        }, 1300)
     } else if (tries++ < 30) setTimeout(go, 50)
   }
   requestAnimationFrame(go)

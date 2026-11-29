@@ -25,3 +25,8 @@ public/music/*
 !public/music/wuhu-arena.mp3
 !public/music/放歌说明.txt
 *.wav
+
+# 生产事故与账号操作记录含私有标识，保留在本地。
+/sql/manual-ops.sql
+/sql/fix-1123-g1-6.sql
+/sql/v32-merge-nanbin.sql

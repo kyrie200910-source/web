@@ -10,6 +10,7 @@
  * - 后端停服（402 等）时前端进入「维护模式」，显示快照，不再假装计数。
  */
 import { getItem, setItem } from '../storage'
+import type { StarCardArt } from '../data/league'
 
 const ENV = 'international-stork-d4bl088a3cbb'
 const BASE = `https://${ENV}.api.tcloudbasegateway.com/v1/rdb/rest`
@@ -78,16 +79,77 @@ const rpc = <T>(fn: string, args: Record<string, unknown>) => req<T>(`rpc/${fn}`
 
 /* ---------- 设备标识：用于限速和点赞去重（随机生成，不含任何个人信息） ---------- */
 let deviceId = ''
+/**
+ * 设备号 = 这个浏览器的「身份」（虎币、卡、竞猜都记在它名下）。存 localStorage，同时备份一份到 cookie：
+ * 有的浏览器（尤其微信内置浏览器）清缓存时只清掉其中一个，靠另一个找回来。
+ * 换浏览器 / 换手机要靠「虎币账号」（account_login）把设备号换过去。
+ */
+const DEVICE_COOKIE = 'wuhu_dev'
+function readCookie(k: string) {
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)'))
+    return m ? decodeURIComponent(m[1]) : ''
+  } catch {
+    return ''
+  }
+}
+function writeDevice(id: string) {
+  setItem('wuhu-cup.device', id)
+  try {
+    document.cookie = `${DEVICE_COOKIE}=${encodeURIComponent(id)}; max-age=${400 * 86400}; path=/; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`
+  } catch {
+    /* 忽略 */
+  }
+}
+const okDevice = (v: string | null | undefined): v is string => !!v && /^[A-Za-z0-9_-]{16,64}$/.test(v)
+export function newRequestId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 export function device() {
   if (deviceId) return deviceId
-  deviceId = getItem('wuhu-cup.device') || ''
-  if (!/^[A-Za-z0-9_-]{16,64}$/.test(deviceId)) {
+  const ls = getItem('wuhu-cup.device')
+  const ck = readCookie(DEVICE_COOKIE)
+  if (okDevice(ls)) deviceId = ls
+  else if (okDevice(ck)) deviceId = ck
+  else {
     const b = new Uint8Array(18)
     crypto.getRandomValues(b)
     deviceId = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-    setItem('wuhu-cup.device', deviceId)
   }
+  if (ls !== deviceId || ck !== deviceId) writeDevice(deviceId)
   return deviceId
+}
+/** 登录虎币账号后：把这个浏览器的设备号换成账号绑定的那个，然后刷新 */
+export function adoptDevice(id: string) {
+  if (!okDevice(id)) return
+  deviceId = id
+  writeDevice(id)
+}
+
+/* ---------- 虎币账号（v23） ---------- */
+export const accountMe = () => rpc<{ name: string | null }>('account_me', { p_device: device() })
+export const accountBind = (name: string, pin: string) => rpc<{ name: string; changed: boolean }>('account_bind', { p_device: device(), p_name: name, p_pin: pin })
+export const accountLogin = (name: string, pin: string) => rpc<{ name: string; device: string }>('account_login', { p_name: name, p_pin: pin, p_device: device() })
+export function accountErrText(e: unknown) {
+  const m = e instanceof Error ? e.message : ''
+  if (e instanceof DownError) return '服务器维护中，稍后再试'
+  const bound = m.match(/already bound (.+)/)
+  if (bound) return `这台设备已经绑定了账号「${bound[1].replace(/["}\s]+$/, '')}」，要改密码请用这个账号名`
+  const map: [RegExp, string][] = [
+    [/name taken/, '这个账号名被别人用了，换一个'],
+    [/name short/, '账号名至少 2 个字'],
+    [/name chars/, '账号名只能用中文、字母、数字和下划线'],
+    [/uncivil|reserved nick/, '这个账号名不能用，换一个'],
+    [/bad pin/, '密码要 4~8 位数字'],
+    [/login failed/, '账号名或密码不对'],
+    [/too fast/, '试太多次了，过 10 分钟再来'],
+    [/blocked/, '这台设备被限制了'],
+    [/paused/, '互动功能暂停中'],
+  ]
+  for (const [re, t] of map) if (re.test(m)) return t
+  return '没成功，稍后再试'
 }
 
 /* ---------- 加油 ---------- */
@@ -243,7 +305,7 @@ export const pickGame = (no: number, side: 'a' | 'b', margin: number, stake: num
     p_team: team ?? '',
     p_device: device(),
   })
-/** 虎币钱包：起始 100，每天签到 +20，押注 10–200，彩池分钱（sql/v11-coins.sql） */
+/** 虎币钱包：起始 100，每天签到 +50，押注 10–200，彩池分钱（sql/v11-coins.sql） */
 export type Wallet = { balance: number; settled: number; hits: number; lost: number; locked: number; claimed: boolean; rk: number | null; total: number }
 export const STAKES = [10, 20, 50, 100, 200] as const
 export const fetchWallet = () => rpc<Wallet>('my_wallet', { p_device: device() })
@@ -292,3 +354,108 @@ export const adminCheck = (token: string) => rpc<AdminRes>('admin_check', { p_to
 export const adminSetScore = (token: string, no: number, a: number | null, b: number | null, mode: 'live' | 'final' | 'clear') =>
   rpc<AdminRes & Partial<ScoreRow>>('admin_set_score', { p_token: token, p_no: no, p_a: a, p_b: b, p_mode: mode })
 export const adminSetTeams = (token: string, no: number, a: string, b: string) => rpc<AdminRes>('admin_set_teams', { p_token: token, p_no: no, p_a: a, p_b: b })
+
+/* ---------- 首页实时数字（sql/v12-home-stats.sql） ---------- */
+export type HomeStats = {
+  cheers: number
+  comments_today: number
+  comments: number
+  picks: number
+  pickers: number
+  allstars: number
+  allstar_votes: number
+  ratings: number
+  champ_picks: number
+  packs?: number
+  collectors?: number
+}
+export const fetchHomeStats = () => req<HomeStats[]>('home_stats?select=*').then((r) => r[0])
+
+/** 反作弊公示：作废 / 拦截的刷票数量（不含 IP、设备号） */
+export type AnticheatStats = { voided: number; blocked: number; blocked_calls: number; blocked_today: number; bans: number; banned_now: number }
+export const fetchAnticheat = () =>
+  Promise.all([
+    req<AnticheatStats[]>('anticheat_stats?select=*').then((r) => r[0]),
+    req<{ team_id: string; n: number }[]>('anticheat_teams?select=team_id,n&order=n.desc&limit=8'),
+  ])
+
+/** 删除自己的评论：本机发过的 id + 删除 */
+export const fetchMyCommentIds = () => rpc<{ c: number[]; p: number[] }>('my_comment_ids', { p_device: device() })
+export const deleteMyComment = (kind: 'c' | 'p', id: number) => rpc<boolean>('delete_my_comment', { p_kind: kind, p_id: id, p_device: device() })
+
+/* ---------------- 五虎卡牌 ---------------- */
+export type Rarity = 'animated' | 'legend' | 'epic' | 'rare' | 'common'
+/** 卡面图。logo / plate 只有“别人做好的整张卡”才需要（盖校徽、写名字）；tools/make-card.mjs 生成的卡字已经在图里，不填 */
+export type CardArt = StarCardArt
+export type CatalogCard = {
+  id: string
+  kind: 'player' | 'team'
+  name: string
+  team: string
+  number: number | null
+  ovr: number
+  rarity: Rarity
+  art: CardArt | null
+  owners: number
+}
+export type MyCards = {
+  owned: { id: string; cnt: number }[]
+  dust: number
+  pity: number
+  packs: number
+  today: number
+  /** 今天的免费包还没开 */
+  free?: boolean
+  balance: number
+  nick: string | null
+  team: string | null
+  lineup: { slot: number; id: string; since: string }[]
+  pts: number
+  rk: number | null
+}
+export type PackCard = { id: string; rarity: Rarity; isNew: boolean; stars: number; dust: number }
+export const PACK_COST = 20
+export const PITY = 10
+export const RARITY_NAME: Record<Rarity, string> = { animated: '动画', legend: '传奇', epic: '史诗', rare: '稀有', common: '黑铁' }
+export const CRAFT_COST: Record<Rarity, number> = { animated: 1600, legend: 800, epic: 320, rare: 120, common: 40 }
+export const fetchCatalog = () => req<CatalogCard[]>('card_catalog?select=*')
+export const fetchMyCards = () => rpc<MyCards>('my_cards', { p_device: device() })
+export const LEGEND_PACK_COST = 150
+export type CoinBonusResult = { choice: number; amount: number }
+export const fetchCoinBonus = () => rpc<CoinBonusResult | null>('get_coin_bonus', { p_device: device() })
+export const drawCoinBonus = (choice: number) => rpc<{ draw: CoinBonusResult; me: MyCards }>('draw_coin_bonus', { p_device: device(), p_choice: choice })
+export const submitDailyResult = (token: string, no: number, a: number, b: number) =>
+  rpc<{ ok?: true; error?: string }>('submit_daily_result', { p_token: token, p_no: no, p_a: a, p_b: b })
+type AdminGrantResult = { ok: true; name: string; amount: number } | { ok?: false; error: string }
+export const adminGrantCoins = (token: string, name: string, amount: number, request: string) =>
+  rpc<AdminGrantResult>('admin_grant_coins', { p_token: token, p_name: name, p_amount: amount, p_request: request })
+export const openLegendPack = (request: string) =>
+  rpc<{ cards: PackCard[]; me: MyCards }>('open_legend_pack', { p_device: device(), p_request: request })
+export const openPack = () => rpc<{ cards: PackCard[]; me: MyCards }>('open_pack', { p_device: device() })
+export const craftCard = (id: string) => rpc<MyCards>('craft_card', { p_device: device(), p_card: id })
+export const saveLineup = (nick: string, team: string | null, cards: string[]) =>
+  rpc<MyCards>('set_lineup', { p_device: device(), p_nick: nick, p_team: team ?? '', p_cards: cards })
+export type LineupRow = { nick: string; team: string | null; pts: number; rk: number; cards: string[] | null; uniq: number }
+export const fetchLineupBoard = () => req<LineupRow[]>('lineup_board?select=*')
+export type CollectorRow = { nick: string; team: string | null; uniq: number; legends: number; stars: number }
+export const fetchCollectionBoard = () => req<CollectorRow[]>('collection_board?select=*')
+export function cardErrText(e: unknown) {
+  const m = e instanceof Error ? e.message : ''
+  if (e instanceof DownError) return '卡牌系统维护中，稍后再试'
+  const coins = m.match(/no coins (-?\d+)/)
+  if (coins) return `虎币不够（还剩 ${coins[1]}），去竞猜赢点虎币吧`
+  const dust = m.match(/no dust (\d+)/)
+  if (dust) return `虎魄不够（还剩 ${dust[1]}）`
+  const map: [RegExp, string][] = [
+    [/too fast/, '手速太快了，歇一会儿'],
+    [/maxed/, '这张卡已经满星了'],
+    [/not owned/, '只能放自己拥有的卡'],
+    [/duplicate/, '同一张卡不能放两次'],
+    [/uncivil/, '昵称换一个吧'],
+    [/empty pool/, '卡池暂时没有可抽的卡'],
+    [/empty/, '先起个昵称'],
+    [/blocked/, '操作被暂时限制了'],
+    [/paused/, '互动功能暂时关闭了'],
+  ]
+  return map.find(([r]) => r.test(m))?.[1] ?? '没成功，稍后再试'
+}

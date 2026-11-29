@@ -1,4 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { AccountLink } from './Account'
+import PoolVault from './PoolVault'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { gradeName, teamById, teams, type Grade } from '../data/league'
 import { useLeague } from '../state'
@@ -304,16 +306,17 @@ export default function Predict() {
                 disabled={claiming || !wallet || wallet.claimed || down}
                 className={`shrink-0 rounded-full px-4 py-2 text-sm font-black tracking-wider transition ${wallet && !wallet.claimed ? 'on-accent animate-pulse bg-gradient-to-r from-gold-300 to-orange-400 text-ink-950' : 'bg-white/[0.06] text-white/45'}`}
               >
-                {wallet?.claimed ? '今日已签到' : '签到 +20'}
+                {wallet?.claimed ? '今日已签到' : '签到 +50'}
               </button>
             </div>
+            <AccountLink className="mt-2" />
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
               <Stat label="命中" value={wallet?.settled ? `${wallet.hits}/${wallet.settled}` : '--'} />
               <Stat label="输掉" value={wallet?.lost ? String(wallet.lost) : '--'} />
               <Stat label="排名" value={wallet?.rk ? `${wallet.rk}` : '--'} sub={wallet?.total ? `/ ${wallet.total}` : undefined} />
             </div>
             <p className="mt-3 text-xs leading-relaxed text-white/45">
-              每人起始 100 虎币，每天签到 +20。每场押 10–200：押对的人按押注比例分掉这场所有人的虎币，分差也押对再奖押注的一半；押错就没了。冠军竞猜押中 +200。虎币只是游戏积分，不能兑换任何东西。
+              每人起始 100 虎币，每天签到 +50。每场押 10–200：押对的人按押注比例分掉这场所有人的虎币，分差也押对再奖押注的一半；押错就没了。冠军竞猜押中 +200。虎币只是游戏积分，不能兑换任何东西。
             </p>
             <button
               onClick={share}
@@ -552,7 +555,7 @@ function GameCard({
 
       <div className="flex items-stretch gap-2">
         {teamBtn('a')}
-        <span className="anton grid shrink-0 place-items-center px-1 text-lg text-white/30">VS</span>
+        <PoolVault amount={(sp?.ap ?? 0) + (sp?.bp ?? 0)} people={total} />
         {teamBtn('b')}
       </div>
 
@@ -564,7 +567,7 @@ function GameCard({
         </div>
         <div className="mt-1 flex justify-between text-[11px] text-white/45">
           <span className="num">{total ? `${pa}%` : ''}</span>
-          <span>{total ? `全站 ${total} 人 · 彩池 ${(sp?.ap ?? 0) + (sp?.bp ?? 0)} 虎币` : '还没人押，抢个先手'}</span>
+          <span>{total ? `全站 ${total} 人押了` : '还没人押，抢个先手'}</span>
           <span className="num">{total ? `${100 - pa}%` : ''}</span>
         </div>
       </div>
@@ -655,7 +658,7 @@ function Champion({
   }
 
   return (
-    <div className="relative mt-10 overflow-hidden rounded-md border border-gold-300/25 bg-gradient-to-br from-gold-300/[0.07] via-transparent to-nk-500/[0.06] p-5 md:p-7">
+    <div id="champion" className="relative mt-10 overflow-hidden rounded-md border border-gold-300/25 bg-gradient-to-br from-gold-300/[0.07] via-transparent to-nk-500/[0.06] p-5 md:p-7">
       <div aria-hidden className="pointer-events-none absolute -right-6 -top-6 opacity-20 md:opacity-30">
         <TrophyMark size={140} />
       </div>
