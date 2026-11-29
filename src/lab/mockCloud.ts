@@ -5,6 +5,7 @@
  * 抽卡规则和数据库一致：_pick_rarity / _draw_card / 保底 / 虎魄 / 合成价。
  */
 export * from '../lib/cloud'
+export async function fetchTangChallenge() { return null }
 import type { CatalogCard, CollectorRow, LineupRow, MyCards, PackCard, Rarity } from '../lib/cloud'
 import catalogJson from './catalog.json'
 

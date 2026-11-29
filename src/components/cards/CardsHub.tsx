@@ -26,6 +26,7 @@ import {
   type Rarity,
 } from '../../lib/cloud'
 import { loadCards, refreshCatalog, setMe, starsOf, useCards } from '../../lib/cardStore'
+import { TANG_PLAYER_ID, useTangChallenge } from '../../lib/tangChallenge'
 import { SectionHeader, Segmented, TeamBadge } from '../ui'
 import CardFace, { RARITY_STYLE } from './CardFace'
 import { PackArt } from './PackArt'
@@ -40,6 +41,10 @@ const ORDER: Rarity[] = ['animated', 'legend', 'epic', 'rare', 'common']
 /** 卡牌频道：卡包 + 阵容 + 图鉴 + 排行 */
 export default function CardsHub() {
   const { catalog, me, error } = useCards()
+  const tangOpen = useTangChallenge()?.open === true
+  useEffect(() => {
+    if (tangOpen) void refreshCatalog()
+  }, [tangOpen])
   const map = useMemo(() => new Map((catalog ?? []).map((c) => [c.id, c])), [catalog])
   const owned = useMemo(() => new Map((me?.owned ?? []).map((o) => [o.id, o.cnt])), [me])
 
@@ -566,7 +571,7 @@ function Odds({ catalog }: { catalog: CatalogCard[] | null }) {
       <ul className="mt-3 space-y-1 text-[12px] leading-relaxed text-white/55">
         <li>· 普通包连续 {PITY} 包没出传奇时，最后一包第三张触发保底</li>
         {has.has('animated') && <li>· 动画卡仅在普通包的非保底卡位参与抽取，每张 0.05%。传奇单卡包仍只出传奇。</li>}
-        <li>· 每次抽出传奇时，刘佩杭的概率为 0.25%，适用于普通包、保底及传奇单卡包。其余传奇均分剩余概率。</li>
+        <li>· 每次抽出传奇时，刘佩杭的概率为 0.25%{catalog?.some((c) => c.id === `x-${TANG_PLAYER_ID}`) && '，汤霑的概率为 0.05%'}。适用于普通包、保底及传奇单卡包。其余传奇均分剩余概率。</li>
         <li>· 重复卡：升星给 黑铁 5 / 稀有 15 / 史诗 40 / 传奇 100 / 动画 150 虎魄，满星后翻倍</li>
         <li>· 合成：黑铁 {CRAFT_COST.common} / 稀有 {CRAFT_COST.rare} / 史诗 {CRAFT_COST.epic} / 传奇 {CRAFT_COST.legend} / 动画 {CRAFT_COST.animated} 虎魄</li>
         <li>· 卡池会陆续加入新卡</li>

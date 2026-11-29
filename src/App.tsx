@@ -8,6 +8,7 @@ import Intro from './components/Intro'
 import Nav from './components/Nav'
 import Hero from './components/Hero'
 import ScoreTicker from './components/ScoreTicker'
+import TangChallenge from './components/TangChallenge'
 import Stages from './components/Stages'
 import MyTeam from './components/MyTeam'
 import RecentGames from './components/RecentGames'
@@ -131,6 +132,7 @@ function Channels() {
         {tab === 'game' && (
           <>
             <Hero />
+            <TangChallenge />
             <ScoreTicker />
             <LiveBar />
             <aside aria-label="赛事更新公告" className="mx-auto max-w-[1400px] px-5 pt-6 sm:px-8 sm:pt-8">

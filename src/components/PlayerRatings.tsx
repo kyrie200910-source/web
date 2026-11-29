@@ -31,6 +31,7 @@ import { SectionHeader, Segmented, TeamBadge, asset } from './ui'
 import StarCard from './StarCard'
 import { CARDS_LIVE } from '../flags'
 import { goTo } from '../tabs'
+import { TANG_PLAYER_ID, useTangChallenge } from '../lib/tangChallenge'
 
 const ease = [0.16, 1, 0.3, 1] as const
 const NICK_KEY = 'wuhu-cup.nick'
@@ -54,6 +55,8 @@ export function openPlayer(id: string) {
  * home：首页「五虎球星卡」用的版本（标题不同、不放徽章说明）。
  */
 export default function PlayerRatings({ home = false }: { home?: boolean }) {
+  const tangOpen = useTangChallenge()?.open === true
+  const players = useMemo(() => tangOpen ? PLAYERS : PLAYERS.filter((p) => p.id !== TANG_PLAYER_ID), [tangOpen])
   const [stats, setStats] = useState<Record<string, PlayerStat>>({})
   const [mine, setMine] = useState<Record<string, number>>({})
   const [hot, setHot] = useState<Record<string, PlayerComment>>({})
@@ -105,18 +108,26 @@ export default function PlayerRatings({ home = false }: { home?: boolean }) {
 
   useEffect(() => {
     const go = (id: string | null) => {
-      const pl = id && PLAYERS.find((x) => x.id === id)
+      const pl = id && players.find((x) => x.id === id)
       if (!pl) return
       pendingOpen = null
       setGradeRaw(gradeOf(pl))
       setOpen(pl)
       setState((s) => (s === 'idle' ? (load(), 'loading') : s))
     }
-    if (pendingOpen) setTimeout(() => go(pendingOpen), 700)
-    const on = (e: Event) => setTimeout(() => go((e as CustomEvent<string>).detail), 700)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const schedule = (id: string | null) => {
+      clearTimeout(timer)
+      timer = setTimeout(() => go(id), 700)
+    }
+    if (pendingOpen) schedule(pendingOpen)
+    const on = (e: Event) => schedule((e as CustomEvent<string>).detail)
     addEventListener('wuhu:open-player', on)
-    return () => removeEventListener('wuhu:open-player', on)
-  }, [load])
+    return () => {
+      clearTimeout(timer)
+      removeEventListener('wuhu:open-player', on)
+    }
+  }, [load, players])
 
   const rate = async (p: StarPlayer, score: number) => {
     const prev = mine[p.id]
@@ -134,10 +145,10 @@ export default function PlayerRatings({ home = false }: { home?: boolean }) {
   const down = state === 'down'
   const total = Object.values(stats).reduce((a, x) => a + (x.cnt || 0), 0)
   const ranked = useMemo(
-    () => PLAYERS.filter((p) => p.pinned || gradeOf(p) === grade).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || Number(!!b.featured) - Number(!!a.featured) || (stats[b.id]?.score10 ?? 0) - (stats[a.id]?.score10 ?? 0) || (stats[b.id]?.cnt ?? 0) - (stats[a.id]?.cnt ?? 0)),
-    [stats, grade],
+    () => players.filter((p) => p.pinned || gradeOf(p) === grade).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || Number(!!b.featured) - Number(!!a.featured) || (stats[b.id]?.score10 ?? 0) - (stats[a.id]?.score10 ?? 0) || (stats[b.id]?.cnt ?? 0) - (stats[a.id]?.cnt ?? 0)),
+    [players, stats, grade],
   )
-  const gradeCount = (g: Grade) => PLAYERS.filter((p) => !p.pinned && gradeOf(p) === g).length
+  const gradeCount = (g: Grade) => players.filter((p) => !p.pinned && gradeOf(p) === g).length
 
   return (
     <section ref={ref} id={home ? 'stars-home' : 'ratings'} aria-label={home ? '五虎球星卡' : undefined} className={`relative mx-auto max-w-7xl px-5 md:px-8 ${home ? 'pt-10 md:pt-14' : 'py-20 md:py-28'}`}>

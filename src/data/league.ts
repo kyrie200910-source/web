@@ -327,6 +327,7 @@ export type StarPlayer = {
   badges?: { name: string; tier: BadgeTier }[]
 }
 export const stars: StarPlayer[] = [
+  { id: 'tang-zhan', name: '汤霑', team: 'g2-1', number: 13, featured: true, card: { src: 'players/cards/tang-zhan-lightning.webp', w: 720, h: 991, plate: [360, 829, 0.83] } },
   { id: 'yi-haotong', name: '伊浩铜', team: 'g2-6', card: { src: 'players/cards/yi-haotong-season3.webp', w: 720, h: 947 }, badges: [{ name: '定点射手', tier: '传奇' }, { name: '高难度投篮', tier: '名人堂' }, { name: '关键先生', tier: '黄金' }] },
   { id: 'tian-weiqi', name: '田伟棋', team: 'g2-6', featured: true, card: { src: 'players/cards/tian-weiqi-flash-solo.webp', w: 720, h: 955, plate: [360, 836, 0.88] }, badges: [{ name: '快攻发动机', tier: '传奇' }, { name: '弹簧腿', tier: '名人堂' }, { name: '脚踝终结者', tier: '黄金' }] },
   { id: 'wang-zexuan', name: '王泽暄', team: 'g2-7', number: 23, card: { src: 'players/cards/wang-zexuan-splash.webp', w: 720, h: 908, plate: [359, 805, 0.86] }, badges: [{ name: '定点射手', tier: '传奇' }, { name: '射程无限', tier: '名人堂' }, { name: '高难度投篮', tier: '名人堂' }] },

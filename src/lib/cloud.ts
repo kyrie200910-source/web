@@ -77,6 +77,13 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 
 const rpc = <T>(fn: string, args: Record<string, unknown>) => req<T>(`rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) })
 
+export type TangChallengeStatus = {
+  opensAt: string
+  open: boolean
+  winner: { name: string; at: string } | null
+}
+export const fetchTangChallenge = () => rpc<TangChallengeStatus>('get_tang_challenge', {})
+
 /* ---------- 设备标识：用于限速和点赞去重（随机生成，不含任何个人信息） ---------- */
 let deviceId = ''
 /**
