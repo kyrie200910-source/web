@@ -3,7 +3,8 @@
 南开中学 2026–2027 学年五虎杯篮球赛（高中男子组，高一、高二各 12 个班，共 24 支队）官方网站。
 手机优先，大部分观众在微信里打开。
 
-- 线上地址：https://international-stork-d4bl088a3cbb-1537911276.tcloudbaseapp.com/wuhu/
+- [浏览器直开地址](https://kyrie200910-source.github.io/web/)
+- [腾讯云备用入口](https://international-stork-d4bl088a3cbb-1537911276.tcloudbaseapp.com/wuhu/)
 - 进展与规划：[docs/进展与规划.md](docs/进展与规划.md)
 - 运维手册（改比分、删留言、部署等）：[docs/运维手册.md](docs/运维手册.md)
 
@@ -78,7 +79,9 @@ BASE_PATH=./ npm run build   # 打包，产物在 dist/
 
 正式环境部署在腾讯云 CloudBase 静态托管的 `/wuhu` 路径，步骤见 [docs/运维手册.md](docs/运维手册.md)。
 
-`.github/workflows/deploy.yml` 是早期的 GitHub Pages 自动部署，现在已改为**只能手动触发**，推送代码不会自动部署（GitHub Pages 上没有后端密钥，互动功能不可用）。
+浏览器直开版由 GitHub 副本的 `gh-pages` 分支托管，沿用正式站的 CloudBase 数据。两处地址的浏览器存储分开，已有虎币账号可在直开版登录并继续使用虎币和收藏。
+
+`.github/workflows/deploy.yml` 保留为手动工作流。源代码推送与正式站发布分开进行。
 
 ## 不要提交到仓库的东西
 
