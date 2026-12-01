@@ -176,7 +176,7 @@ export default function Schedule() {
                   {date === today && <span className="ml-2 text-gold-300">今天</span>}
                 </div>
                 <div className="text-xs tracking-wider text-white/45 md:mt-2">
-                  {['', '第一阶段', '第二阶段', '第三阶段'][gs[0].stage]} · {gs.length} 场
+                  {[...new Set(gs.map((g) => ['第一阶段', '第二阶段', '第三阶段'][g.stage - 1]))].join('、')} · {gs.length} 场
                 </div>
               </div>
               <motion.div
