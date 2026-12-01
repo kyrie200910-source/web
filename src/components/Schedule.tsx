@@ -29,7 +29,7 @@ export default function Schedule() {
         .filter((g) => grade === 'all' || g.grade === grade)
         .filter((g) => stage === 'all' || String(g.stage) === stage)
         .filter((g) => !mine || myGames.has(g.no))
-        .sort((a, b) => a.startMs - b.startMs || (a.venue ?? Infinity) - (b.venue ?? Infinity) || a.no - b.no),
+        .sort((a, b) => a.startMs - b.startMs || (a.venue === 'full' ? 0 : a.venue) - (b.venue === 'full' ? 0 : b.venue) || a.no - b.no),
     [league, grade, stage, mine, myGames],
   )
   const counts = useMemo(() => {

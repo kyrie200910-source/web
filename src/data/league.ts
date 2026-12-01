@@ -64,7 +64,7 @@ export type Game = {
   date: string // YYYY-MM-DD（北京时间）
   start: string // HH:mm
   end: string
-  venue: 1 | 2 | null // 场地
+  venue: 1 | 2 | 'full' // 场地
   teachers: string[] // 执勤教师
   a: Slot
   b: Slot
@@ -80,7 +80,7 @@ const R = (grade: Grade, group: GroupKey, rank: 1 | 2): Slot => ({ kind: 'rank',
 const AM = ['10:15', '11:00'] as const
 const NOON = ['12:35', '13:20'] as const
 
-export const venueLabel = (venue: Game['venue']) => venue === null ? '场地待定' : `${venue} 号场地`
+export const venueLabel = (venue: Game['venue']) => venue === 'full' ? '篮球馆全场' : `${venue} 号场地`
 
 type Raw = [no: number, date: string, time: readonly [string, string], venue: Game['venue'], teachers: string]
 
@@ -113,24 +113,24 @@ export const games: Game[] = [
   g([17, '2026-11-30', NOON, 1, '张纬、王仙桃'], { stage: 2, grade: 'g1', group: 'A', round: 2, a: S('g1', 'A', 2), b: S('g1', 'A', 3) }),
   g([18, '2026-11-30', NOON, 2, '刘慧娟、陈世纪'], { stage: 2, grade: 'g2', group: 'A', round: 2, a: S('g2', 'A', 2), b: S('g2', 'A', 3) }),
   g([19, '2026-12-01', AM, 1, '张纬、刘佩杭'], { stage: 2, grade: 'g1', group: 'B', round: 2, a: S('g1', 'B', 2), b: S('g1', 'B', 3) }),
-  g([20, '2026-12-03', NOON, null, ''], { stage: 2, grade: 'g2', group: 'B', round: 2, a: S('g2', 'B', 2), b: S('g2', 'B', 3) }),
+  g([20, '2026-12-03', NOON, 2, ''], { stage: 2, grade: 'g2', group: 'B', round: 2, a: S('g2', 'B', 2), b: S('g2', 'B', 3) }),
   g([21, '2026-12-01', NOON, 1, '刘佩杭、张纬'], { stage: 2, grade: 'g1', group: 'A', round: 3, a: S('g1', 'A', 3), b: S('g1', 'A', 1) }),
   g([22, '2026-12-01', NOON, 2, '于怀武、刘爽'], { stage: 2, grade: 'g2', group: 'A', round: 3, a: S('g2', 'A', 3), b: S('g2', 'A', 1) }),
   g([23, '2026-12-02', NOON, 1, '朱宁、肖熠'], { stage: 2, grade: 'g1', group: 'B', round: 3, a: S('g1', 'B', 3), b: S('g1', 'B', 1) }),
   g([24, '2026-12-02', AM, 2, '刘慧娟、陈世纪'], { stage: 2, grade: 'g2', group: 'B', round: 3, a: S('g2', 'B', 3), b: S('g2', 'B', 1) }),
 
   // ===== 第三阶段 · 名次决赛 =====
-  // 赛程表未注明年级，暂按「12月3日 高一、12月4日 高二」处理，待主办方确认
+  // 三四名赛按原赛程安排，冠亚军决赛各占一个比赛日并使用全馆。
   g([25, '2026-12-03', NOON, 1, '朱宁、肖熠'], { stage: 3, grade: 'g1', final: 'third', a: R('g1', 'A', 2), b: R('g1', 'B', 2) }),
-  g([26, '2026-12-03', NOON, 2, '刘佩杭、张纬'], { stage: 3, grade: 'g1', final: 'champion', a: R('g1', 'A', 1), b: R('g1', 'B', 1) }),
+  g([26, '2026-12-08', NOON, 'full', '刘佩杭、张纬'], { stage: 3, grade: 'g1', final: 'champion', a: R('g1', 'A', 1), b: R('g1', 'B', 1) }),
   g([27, '2026-12-04', NOON, 1, '刘佩杭、张纬'], { stage: 3, grade: 'g2', final: 'third', a: R('g2', 'A', 2), b: R('g2', 'B', 2) }),
-  g([28, '2026-12-04', NOON, 2, '朱宁、肖熠'], { stage: 3, grade: 'g2', final: 'champion', a: R('g2', 'A', 1), b: R('g2', 'B', 1) }),
+  g([28, '2026-12-09', NOON, 'full', '朱宁、肖熠'], { stage: 3, grade: 'g2', final: 'champion', a: R('g2', 'A', 1), b: R('g2', 'B', 1) }),
 ]
 
 export const stages = [
   { id: 1 as const, name: '第一阶段', title: '单败淘汰', en: 'KNOCKOUT', from: '2026-11-20', to: '2026-11-25', desc: '每个年级 12 进 6，胜者进入小组' },
   { id: 2 as const, name: '第二阶段', title: '小组循环', en: 'GROUP STAGE', from: '2026-11-26', to: '2026-12-03', desc: 'A、B 两组各 3 队单循环' },
-  { id: 3 as const, name: '第三阶段', title: '名次决赛', en: 'FINALS', from: '2026-12-03', to: '2026-12-04', desc: '组内第 1 争冠亚军，第 2 争三四名' },
+  { id: 3 as const, name: '第三阶段', title: '名次决赛', en: 'FINALS', from: '2026-12-03', to: '2026-12-09', desc: '组内第 1 争冠亚军，第 2 争三四名' },
 ]
 
 /* ---------------- 比分（真实数据填这里） ----------------
