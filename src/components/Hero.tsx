@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useMotionValue, useScroll, useSpring, useTransform } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { season } from '../data/league'
+import { venueLabel, season } from '../data/league'
 import { fmtDate, stageName, weekday, type RGame, type Side } from '../data/engine'
 import { useLeague } from '../state'
 import { FlipNumber, asset, useCountdown } from './ui'
@@ -311,7 +311,7 @@ function NextBand() {
                   <span className={opp && !opp.team ? 'text-white/70' : ''}>{journey ? label(opp) : label(g.B)}</span>
                 </div>
                 <div className="mt-1 text-xs tracking-wider text-white/75 md:hidden">
-                  {fmtDate(g.date)} {weekday(g.date)} {g.start} · {g.venue} 号场地
+                  {fmtDate(g.date)} {weekday(g.date)} {g.start} · {venueLabel(g.venue)}
                 </div>
               </div>
               <Countdown g={g} mineLabel={mine?.label} />
@@ -338,7 +338,7 @@ function Countdown({ g }: { g: RGame; mineLabel?: string }) {
       <div className="text-left md:text-right">
         <div className="anton text-4xl leading-none md:text-5xl">{g.start}</div>
         <div className="mt-1 text-xs tracking-wider text-white/80">
-          {fmtDate(g.date)} {weekday(g.date)} · {g.venue} 号场地 · 以组委会通知为准
+          {fmtDate(g.date)} {weekday(g.date)} · {venueLabel(g.venue)} · 以组委会通知为准
         </div>
       </div>
     )
@@ -377,7 +377,7 @@ function Countdown({ g }: { g: RGame; mineLabel?: string }) {
       <div className="ml-3 hidden pb-1 text-right text-sm leading-relaxed tracking-wider text-white/85 md:block">
         {fmtDate(g.date)} {weekday(g.date)} {g.start}
         <br />
-        {g.venue} 号场地
+        {venueLabel(g.venue)}
       </div>
     </div>
   )

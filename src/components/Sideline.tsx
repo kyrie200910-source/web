@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { beefs, beefWatch, games, injuries, teamById, type Injury, type InjuryPart } from '../data/league'
+import { venueLabel, beefs, beefWatch, games, injuries, teamById, type Injury, type InjuryPart } from '../data/league'
 import { fmtShort, stageName, weekday } from '../data/engine'
 import { useLeague } from '../state'
 import { SectionHeader, TeamBadge } from './ui'
@@ -493,7 +493,7 @@ function WatchMatch() {
         </div>
       </div>
       <div className="mt-4 text-center text-xs leading-relaxed text-white/60">
-        {fmtShort(g.date)} {weekday(g.date)} {g.start} · {g.venue} 号场地 · {stageName(g)}
+        {fmtShort(g.date)} {weekday(g.date)} {g.start} · {venueLabel(g.venue)} · {stageName(g)}
         <br />
         <span className="text-white/45">{done ? '比赛已结束 · 赛后握手了吗？' : '单败淘汰，输了直接回家 · 裁判请提前热身'}</span>
       </div>

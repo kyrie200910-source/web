@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { gradeName, teamColor } from '../data/league'
+import { venueLabel, gradeName, teamColor } from '../data/league'
 import { fmtShort, stageName, weekday, type JourneyStep } from '../data/engine'
 import { useLeague } from '../state'
 import { SectionHeader, StatusChip, TeamBadge } from './ui'
@@ -184,7 +184,7 @@ function Step({ s, i, next }: { s: JourneyStep; i: number; last: boolean; next: 
         )}
       </div>
       <div className="mt-2 text-[11px] tracking-wider text-white/45">
-        第{g.no}场 · 场地{g.venue}
+        第{g.no}场 · {venueLabel(g.venue)}
         {s.conditional && <span className="ml-2 text-gold-300/80">{s.conditional}</span>}
       </div>
     </motion.li>

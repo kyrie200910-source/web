@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { gradeName } from '../data/league'
+import { venueLabel, gradeName } from '../data/league'
 import { fmtDate, fmtShort, stageName, weekday, type RGame, type Side } from '../data/engine'
 import { useLeague } from '../state'
 import { CountUp, SectionHeader, StatusChip, TeamBadge } from './ui'
@@ -110,7 +110,7 @@ function Clash({ g, home }: { g: RGame; home: string | null }) {
             </div>
           )}
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs tracking-[0.25em] text-white/75">
-            第 {g.no} 场 · {fmtDate(g.date)} {weekday(g.date)} · {g.venue} 号场地
+            第 {g.no} 场 · {fmtDate(g.date)} {weekday(g.date)} · {venueLabel(g.venue)}
             <StatusChip status={g.status} />
           </div>
         </motion.div>

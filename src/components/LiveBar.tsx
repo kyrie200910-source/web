@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { gradeName } from '../data/league'
+import { venueLabel, gradeName } from '../data/league'
 import { useLeague } from '../state'
 import { TeamBadge } from './ui'
 
@@ -27,7 +27,7 @@ export default function LiveBar() {
             {live.map((g) => (
               <div key={g.no} className="scope-dark relative overflow-hidden rounded-2xl bg-gradient-to-r from-rose-600 to-nk-700 p-4 text-white shadow-lg">
                 <div className="mb-2 text-[11px] tracking-widest text-white/70">
-                  #{g.no} · {gradeName[g.grade]} · {g.venue} 号场地
+                  #{g.no} · {gradeName[g.grade]} · {venueLabel(g.venue)}
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 flex-1 items-center gap-2">

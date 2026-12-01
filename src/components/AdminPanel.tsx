@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { results as staticResults, teamById } from '../data/league'
+import { venueLabel, results as staticResults, teamById } from '../data/league'
 import { buildLeague, fmtDate, weekday } from '../data/engine'
 import { adminCheck, adminSetScore, adminSetTeams, fetchScores, type ScoreRow } from '../lib/cloud'
 import { getItem, setItem } from '../storage'
@@ -119,7 +119,7 @@ export default function AdminPanel() {
       <div className="mt-4 space-y-3">
         {games.map((g) => {
           const row = rows.find((r) => r.no === g.no)
-          return <GameRow key={g.no} no={g.no} title={`#${g.no} · ${fmtDate(g.date)} ${weekday(g.date)} ${g.start} · ${g.venue} 号场地`} a={g.A.team!.id} b={g.B.team!.id} row={row} busy={busy} onSend={send} />
+          return <GameRow key={g.no} no={g.no} title={`#${g.no} · ${fmtDate(g.date)} ${weekday(g.date)} ${g.start} · ${venueLabel(g.venue)}`} a={g.A.team!.id} b={g.B.team!.id} row={row} busy={busy} onSend={send} />
         })}
       </div>
     </div>

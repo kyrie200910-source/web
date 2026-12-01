@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { dataUpdatedAt, gradeName, type Grade } from '../data/league'
+import { venueLabel, dataUpdatedAt, gradeName, type Grade } from '../data/league'
 import { fmtDate, fmtShort, stageName, weekday, type RGame, type Side } from '../data/engine'
 import { useLeague } from '../state'
 import { Segmented, SectionHeader, StatusChip, TeamBadge } from './ui'
@@ -29,7 +29,7 @@ export default function Schedule() {
         .filter((g) => grade === 'all' || g.grade === grade)
         .filter((g) => stage === 'all' || String(g.stage) === stage)
         .filter((g) => !mine || myGames.has(g.no))
-        .sort((a, b) => a.startMs - b.startMs || a.venue - b.venue),
+        .sort((a, b) => a.startMs - b.startMs || (a.venue ?? Infinity) - (b.venue ?? Infinity) || a.no - b.no),
     [league, grade, stage, mine, myGames],
   )
   const counts = useMemo(() => {
@@ -334,7 +334,7 @@ function MatchCard({ g, home, onOpen }: { g: RGame; home: string | null; onOpen:
       </div>
       <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-white/[0.05] pt-3 text-[11px] tracking-wider text-white/40">
         <span className="num">
-          {g.start}–{g.end} · 场地{g.venue} · 执勤 {g.teachers.join('、')}
+          {g.start}–{g.end} · {venueLabel(g.venue)} · 执勤 {g.teachers.join('、') || '待定'}
         </span>
         {g.advance && (
           <span className="text-nk-300/80">
@@ -365,8 +365,8 @@ function MatchModal({ g, home, onClose }: { g: RGame; home: string | null; onClo
   const rows: [string, string][] = [
     ['日期', `${fmtDate(g.date)} ${weekday(g.date)}`],
     ['时间', `${g.start} – ${g.end}`],
-    ['场地', `${g.venue} 号场地`],
-    ['执勤教师', g.teachers.join('、')],
+    ['场地', venueLabel(g.venue)],
+    ['执勤教师', g.teachers.join('、') || '待定'],
     [
       '赛制',
       g.stage === 1
@@ -458,7 +458,7 @@ function ModalActions({ g, onClose }: { g: RGame; onClose: () => void }) {
               title: `五虎杯 ${g.A.label} vs ${g.B.label}`,
               start: g.startMs,
               end: g.endMs,
-              place: `${g.venue} 号场地`,
+              place: venueLabel(g.venue),
               note: `第${g.no}场 · ${gradeName[g.grade]} · ${stageName(g)}`,
             })
             setHint('已生成日历文件，打开后点「添加」，开赛前 30 分钟提醒你')
