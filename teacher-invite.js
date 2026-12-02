@@ -5,7 +5,16 @@
   dialog.setAttribute('aria-label', '五虎杯全明星赛教师邀请函')
   dialog.id = 'wuhu-teacher-invite'
   const frameStyle = document.createElement('style')
-  frameStyle.textContent = `#wuhu-teacher-invite{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(96vw,1100px);height:fit-content;max-height:94vh;max-height:94dvh;padding:0;color:#fbf2e1;border:1px solid #ab879e;border-radius:6px;background:#180d20;overflow:auto;overscroll-behavior:contain;box-shadow:0 30px 120px #09030bbf}#wuhu-teacher-invite::backdrop{background:#0b0515b8;backdrop-filter:blur(5px)}@media(max-width:720px){#wuhu-teacher-invite{width:94vw;max-height:94vh;max-height:94dvh}}`
+  // Inline geometry takes precedence over the league's legacy dialog reset.
+  Object.assign(dialog.style, {
+    boxSizing: 'border-box', position: 'fixed', inset: '0', margin: 'auto',
+    width: 'min(94vw,1100px)', maxWidth: '94vw', height: 'fit-content',
+    maxHeight: CSS.supports('height', '94dvh') ? '94dvh' : '94vh',
+    padding: '0', border: '1px solid #ab879e', borderRadius: '6px',
+    color: '#fbf2e1', background: '#180d20', overflow: 'auto',
+    overscrollBehavior: 'contain', boxShadow: '0 30px 120px #09030bbf'
+  })
+  frameStyle.textContent = '#wuhu-teacher-invite::backdrop{background:#0b0515b8;backdrop-filter:blur(5px)}'
   document.head.append(frameStyle)
   const host = document.createElement('div')
   const shadow = host.attachShadow({ mode: 'open' })
