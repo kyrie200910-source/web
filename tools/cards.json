@@ -14,7 +14,7 @@
   {"id": "wang-zhongrui", "name": "王钟瑞", "pinyin": "WANG ZHONGRUI", "team": "高二2班", "number": 23, "ovr": 79, "rarity": "rare"},
   {"id": "he-xingyan", "name": "何邢言", "pinyin": "HE XINGYAN", "team": "高二2班", "number": 8, "ovr": 92, "rarity": "rare", "zoom": 0.82, "dy": -21, "file": "he-xingyan-92"},
   {"id": "teng-yichen", "name": "滕奕辰", "pinyin": "TENG YICHEN", "team": "高二2班", "number": 11, "ovr": 80, "rarity": "rare"},
-  {"id": "dai-zhihan", "name": "代知翰", "pinyin": "DAI ZHIHAN", "team": "高二2班", "number": 5, "ovr": 91, "rarity": "rare", "dy": -48, "file": "dai-zhihan-91"},
+  {"id": "dai-zhihan", "name": "代知翰", "pinyin": "DAI ZHIHAN", "team": "高二2班", "number": 5, "ovr": 91, "rarity": "epic", "dy": -48, "file": "dai-zhihan-91-epic"},
   {"id": "du-yuwei", "name": "杜玉炜", "pinyin": "DU YUWEI", "team": "高二2班", "number": 13, "ovr": 78, "rarity": "rare"},
   {"id": "liu-zhijie", "name": "刘智杰", "pinyin": "LIU ZHIJIE", "team": "高二2班", "number": 20, "ovr": 85, "rarity": "epic"},
   {"id": "wang-zexuan", "name": "王泽暄", "pinyin": "WANG ZEXUAN", "team": "高二7班", "number": 23, "ovr": 84, "rarity": "rare", "file": "wang-zexuan-scene"},

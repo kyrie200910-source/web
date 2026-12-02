@@ -298,11 +298,11 @@
   "team": "g2-2",
   "number": 5,
   "ovr": 91,
-  "rarity": "rare",
+  "rarity": "epic",
   "art": {
    "h": 1008,
    "w": 720,
-   "src": "players/cards/dai-zhihan-91.webp"
+   "src": "players/cards/dai-zhihan-91-epic.webp"
   },
   "owners": 0
  },
