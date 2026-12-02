@@ -297,12 +297,12 @@
   "name": "代知翰",
   "team": "g2-2",
   "number": 5,
-  "ovr": 84,
+  "ovr": 91,
   "rarity": "rare",
   "art": {
    "h": 1008,
    "w": 720,
-   "src": "players/cards/dai-zhihan-portrait.webp"
+   "src": "players/cards/dai-zhihan-91.webp"
   },
   "owners": 0
  },
