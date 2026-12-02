@@ -294,7 +294,7 @@
  {
   "id": "x-dai-zhihan",
   "kind": "player",
-  "name": "代之瀚",
+  "name": "代知翰",
   "team": "g2-2",
   "number": 5,
   "ovr": 84,
@@ -302,7 +302,7 @@
   "art": {
    "h": 1008,
    "w": 720,
-   "src": "players/cards/dai-zhihan.webp"
+   "src": "players/cards/dai-zhihan-portrait.webp"
   },
   "owners": 0
  },
@@ -342,12 +342,12 @@
   "name": "何邢言",
   "team": "g2-2",
   "number": 8,
-  "ovr": 82,
+  "ovr": 92,
   "rarity": "rare",
   "art": {
    "h": 1008,
    "w": 720,
-   "src": "players/cards/he-xingyan.webp"
+   "src": "players/cards/he-xingyan-92.webp"
   },
   "owners": 0
  },

@@ -5,6 +5,9 @@ import postcss from 'postcss'
 import cascadeLayers from '@csstools/postcss-cascade-layers'
 import oklab from '@csstools/postcss-oklab-function'
 
+// Printed invitations use this path. Serve the league with the registration dialog open.
+fs.copyFileSync('dist/index.html', 'dist/allstar.html')
+
 const dir = 'dist/assets'
 for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.css'))) {
   const file = path.join(dir, f)
