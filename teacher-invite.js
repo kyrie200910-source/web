@@ -39,7 +39,17 @@ main{padding:clamp(18px,3vw,38px);min-height:0;background:radial-gradient(ellips
 <div class="paper" id="paper"><span class="en">FACULTY INVITATION</span><div class="page" id="cover"><div class="seal" aria-hidden="true">10</div><h2 id="invitation-title">老师，这一次，<br>请您上场。</h2><p>诚邀您参加教师全明星队正赛选拔。请凭组委会发放的邀请码报名。</p><button class="button" id="open">开启教师邀请函 <span>↗</span></button></div>
 <form class="page" id="entry" hidden><h2>教师队报名</h2><label for="code">邀请码</label><input id="code" required maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false"><label for="teacher">姓名</label><input id="teacher" required minlength="2" maxlength="30" autocomplete="name"><label for="dept">教研组或部门</label><input id="dept" required maxlength="50" autocomplete="organization"><button class="button" id="submit">提交报名 <span>→</span></button><div class="error" role="status" id="message"></div></form>
 <div class="page" id="done" hidden><span class="seal" aria-hidden="true">✓</span><h2 tabindex="-1" id="success">报名已收到</h2><p>请保存下方报名回执，选拔安排以组委会通知为准。</p><output id="receipt"></output></div><div class="stub"><span>教师正赛选拔</span><span>WUHU CUP</span></div></div></section>
-<footer><span>学生会 · 体育组</span><span>允公允能　日新月异</span></footer></main>`
+<footer><span>学生会 · 体育组</span><button type="button" class="dismiss" id="roster-toggle" aria-expanded="false" aria-controls="roster">查看报名</button><span>允公允能　日新月异</span></footer>
+<section id="roster" hidden style="margin-top:14px;padding:16px;border:1px solid #a38b6860;border-radius:6px;background:#24152c">
+  <h2 style="font-size:22px;margin-bottom:4px">已成功报名</h2>
+  <form id="roster-form" style="max-width:380px">
+    <label for="roster-token">记分后台口令</label>
+    <input id="roster-token" type="password" required autocomplete="off">
+    <button type="submit" class="button" id="roster-submit" style="margin-top:10px">验证并查看</button>
+  </form>
+  <p id="roster-status" role="status"></p>
+  <ul id="roster-entries" style="padding-left:20px;margin:0;overflow-wrap:anywhere"></ul>
+</section></main>`
   shadow.querySelector('.dismiss').onclick = () => dialog.close()
   const oldOverflow = document.documentElement.style.overflow
   document.documentElement.style.overflow = 'hidden'
@@ -63,6 +73,77 @@ function read(key){try{return localStorage.getItem(key)}catch{return null}}
 function save(key,value){try{localStorage.setItem(key,value)}catch{}}
 function show(id){for(const name of ['cover','entry','done'])el(name).hidden=name!==id}
 function received(ticket){show('done');el('receipt').textContent=ticket.slice(0,8).toUpperCase();el('success').focus({preventScroll:true})}
+async function callTeacherRpc(name, args) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 12000)
+  try {
+    const response = await fetch('https://international-stork-d4bl088a3cbb.api.tcloudbasegateway.com/v1/rdb/rest/rpc/' + name, {
+      method: 'POST', cache: 'no-store', signal: controller.signal,
+      headers: { Authorization: 'Bearer ' + document.querySelector('meta[name=wuhu-public-key]').content, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    })
+    if (!response.ok) throw Error('Request failed')
+    return await response.json()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+const roster = el('roster')
+const rosterButton = el('roster-toggle')
+const rosterPassword = el('roster-token')
+const rosterStatus = el('roster-status')
+const rosterEntries = el('roster-entries')
+const rosterSubmit = el('roster-submit')
+const signupTime = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+let rosterRevision = 0
+rosterButton.onclick = () => {
+  roster.hidden = !roster.hidden
+  rosterButton.setAttribute('aria-expanded', String(!roster.hidden))
+  if (roster.hidden) {
+    rosterRevision++
+    rosterPassword.value = ''
+    rosterEntries.replaceChildren()
+    rosterStatus.textContent = ''
+    rosterSubmit.disabled = false
+  } else {
+    roster.scrollIntoView({ block: 'nearest' })
+    rosterPassword.focus()
+  }
+}
+el('roster-form').onsubmit = async (event) => {
+  event.preventDefault()
+  if (rosterSubmit.disabled) return
+  const revision = ++rosterRevision
+  const token = rosterPassword.value.trim()
+  if (!token) return
+  rosterPassword.value = ''
+  rosterSubmit.disabled = true
+  rosterEntries.replaceChildren()
+  rosterStatus.textContent = '正在验证…'
+  try {
+    const data = await callTeacherRpc('admin_teacher_roster', { p_token: token })
+    if (revision !== rosterRevision) return
+    if (data.error) {
+      rosterStatus.textContent = data.error === 'locked out' ? '尝试次数过多，请稍后再试。' : '记分后台口令不正确。'
+      return
+    }
+    if (!Array.isArray(data.entries)) throw Error('Invalid roster response')
+    for (const entry of data.entries) {
+      const item = document.createElement('li')
+      item.textContent = `${entry.name} · ${entry.department} · ${signupTime.format(new Date(entry.submitted_at))}`
+      rosterEntries.append(item)
+    }
+    rosterStatus.textContent = data.entries.length ? `共 ${data.entries.length} 条报名 · 北京时间` : '暂时没有成功报名。'
+  } catch {
+    if (revision === rosterRevision) rosterStatus.textContent = '暂时无法读取名单，请稍后重试。'
+  } finally {
+    if (revision === rosterRevision) rosterSubmit.disabled = false
+  }
+}
+
 const previous=read(receiptKey);
 if(previous)received(previous);
 el('open').onclick=()=>{show('entry');el('code').focus()};
@@ -76,10 +157,7 @@ el('entry').onsubmit=async event=>{
    const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
    request=[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');save(requestKey,request);
   }
-  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
-  let response;
-  try{response=await fetch('https://international-stork-d4bl088a3cbb.api.tcloudbasegateway.com/v1/rdb/rest/rpc/teacher_signup',{method:'POST',headers:{Authorization:'Bearer '+document.querySelector('meta[name=wuhu-public-key]').content,'Content-Type':'application/json'},body:JSON.stringify({p_code:el('code').value,p_name:el('teacher').value,p_department:el('dept').value,p_request:request}),signal:controller.signal})}finally{clearTimeout(timer)}
-  if(!response.ok)throw Error();const data=await response.json();
+  const data=await callTeacherRpc('teacher_signup',{p_code:el('code').value,p_name:el('teacher').value,p_department:el('dept').value,p_request:request});
   if(data.error){el('message').textContent=data.error;return}
   if(typeof data.receipt!=='string')throw Error();save(receiptKey,data.receipt);received(data.receipt)
  }catch{el('message').textContent='未能确认报名结果，请检查网络后再次提交。'}finally{el('submit').disabled=false}
